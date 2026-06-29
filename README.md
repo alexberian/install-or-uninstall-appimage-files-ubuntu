@@ -35,6 +35,24 @@ When no custom icon is given, the script looks inside the AppImage in this order
 If nothing is found, it warns you and lets you supply an icon path, fall back
 to the default system icon, or cancel.
 
+### FUSE check (so the app actually launches)
+Most AppImages need **FUSE 2 (`libfuse2`)** to run. Ubuntu 22.04 doesn't ship
+it by default, and without it the app fails *silently* when clicked from the
+menu or dock.
+
+The installer checks whether `libfuse2` is present:
+- **Present** → a normal launcher is written (fastest startup).
+- **Missing** → it warns you and asks whether to use the built-in
+  `--appimage-extract-and-run` fallback, which unpacks and runs the app without
+  FUSE. This prompt **defaults to yes**, so pressing Enter keeps the app
+  working. (Startup is slightly slower, since it extracts on each launch.)
+
+For the best experience you can install FUSE 2 once and it benefits every
+AppImage:
+```
+sudo apt install libfuse2
+```
+
 ### A note on names with spaces
 Spaces in the app name are converted to underscores for the installed
 filenames (e.g. `Image Editor` → `Image_Editor.AppImage`). The original name

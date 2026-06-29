@@ -144,6 +144,27 @@ while [[ -z "$ICON_PATH" ]]; do
     fi
 done
 
+# --- Check for FUSE (type-2 AppImages need libfuse2 to mount themselves) ---
+# If it's missing the app won't launch normally, so offer the runtime's
+# built-in fallback that extracts-and-runs without FUSE.
+EXEC_FLAG=""
+if ! ldconfig -p 2>/dev/null | grep -q 'libfuse\.so\.2'; then
+    echo
+    echo "⚠️  libfuse2 (FUSE) was not found on this system."
+    echo "    AppImages need it to launch normally — without it, clicking the"
+    echo "    app in your menu/dock will silently do nothing."
+    echo "    A fallback exists: '--appimage-extract-and-run' unpacks and runs"
+    echo "    the app without FUSE (slightly slower startup, but it works)."
+    echo "    Tip: 'sudo apt install libfuse2' is the faster long-term fix."
+    read -rp "❓ Use the no-FUSE fallback so the app launches? [Y/n]: " USE_FALLBACK
+    if [[ "$USE_FALLBACK" =~ ^[Nn]$ ]]; then
+        echo "ℹ️  Not using the fallback. The app may not launch until you install libfuse2."
+    else
+        EXEC_FLAG="--appimage-extract-and-run "
+        echo "✅ Using the no-FUSE fallback in the desktop launcher."
+    fi
+fi
+
 # --- Ask for MIME types ---
 read -rp "💬 Enter MIME types this app should open (e.g. text/plain;application/pdf;), or leave blank: " MIME_TYPES
 
@@ -152,7 +173,7 @@ DESKTOP_FILE="$DESKTOP_DIR/${SAFE_NAME}.desktop"
 cat > "$DESKTOP_FILE" <<EOF
 [Desktop Entry]
 Name=${APP_NAME}
-Exec=${TARGET_APPIMAGE} %f
+Exec=${TARGET_APPIMAGE} ${EXEC_FLAG}%f
 Icon=${ICON_PATH:-application-x-executable}
 Type=Application
 Categories=Utility;
