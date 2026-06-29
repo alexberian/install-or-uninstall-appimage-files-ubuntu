@@ -22,29 +22,32 @@ fi
 BIN_DIR="$HOME/.local/bin"
 DESKTOP_DIR="$HOME/.local/share/applications"
 
+# Sanitize the name the same way install-appimage.sh does (spaces -> underscores)
+SAFE_NAME=$(echo "$APP_NAME" | tr -s ' ' '_')
+
 echo "🧹 Uninstalling '${APP_NAME}'..."
 
 # Remove AppImage binary
-if [[ -f "${BIN_DIR}/${APP_NAME}.AppImage" ]]; then
-    rm -f "${BIN_DIR}/${APP_NAME}.AppImage"
-    echo "✅ Removed ${BIN_DIR}/${APP_NAME}.AppImage"
+if [[ -f "${BIN_DIR}/${SAFE_NAME}.AppImage" ]]; then
+    rm -f "${BIN_DIR}/${SAFE_NAME}.AppImage"
+    echo "✅ Removed ${BIN_DIR}/${SAFE_NAME}.AppImage"
 fi
 
 # Remove icons (.png or .svg)
-if [[ -f "${BIN_DIR}/${APP_NAME}.png" ]]; then
-    rm -f "${BIN_DIR}/${APP_NAME}.png"
-    echo "✅ Removed ${BIN_DIR}/${APP_NAME}.png"
+if [[ -f "${BIN_DIR}/${SAFE_NAME}.png" ]]; then
+    rm -f "${BIN_DIR}/${SAFE_NAME}.png"
+    echo "✅ Removed ${BIN_DIR}/${SAFE_NAME}.png"
 fi
 
-if [[ -f "${BIN_DIR}/${APP_NAME}.svg" ]]; then
-    rm -f "${BIN_DIR}/${APP_NAME}.svg"
-    echo "✅ Removed ${BIN_DIR}/${APP_NAME}.svg"
+if [[ -f "${BIN_DIR}/${SAFE_NAME}.svg" ]]; then
+    rm -f "${BIN_DIR}/${SAFE_NAME}.svg"
+    echo "✅ Removed ${BIN_DIR}/${SAFE_NAME}.svg"
 fi
 
 # Remove desktop entry
-if [[ -f "${DESKTOP_DIR}/${APP_NAME}.desktop" ]]; then
-    rm -f "${DESKTOP_DIR}/${APP_NAME}.desktop"
-    echo "✅ Removed ${DESKTOP_DIR}/${APP_NAME}.desktop"
+if [[ -f "${DESKTOP_DIR}/${SAFE_NAME}.desktop" ]]; then
+    rm -f "${DESKTOP_DIR}/${SAFE_NAME}.desktop"
+    echo "✅ Removed ${DESKTOP_DIR}/${SAFE_NAME}.desktop"
 fi
 
 # Update desktop database
