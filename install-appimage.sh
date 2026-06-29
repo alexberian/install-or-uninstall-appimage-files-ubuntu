@@ -64,6 +64,22 @@ if [[ -z "$APP_NAME" && -n "$DESKTOP_SRC" ]]; then
     [[ -n "$APP_NAME" ]] && echo "✅ Detected app name: $APP_NAME"
 fi
 
+# --- Read StartupWMClass so the running window groups under the launcher ---
+# Without this, the desktop shows a second, generic icon for the running app
+# instead of reusing the launcher's icon.
+WM_CLASS=""
+if [[ -n "$DESKTOP_SRC" ]]; then
+    WM_CLASS=$(grep -m1 '^StartupWMClass=' "$DESKTOP_SRC" | cut -d= -f2- | sed 's/[[:space:]]*$//')
+    [[ -n "$WM_CLASS" ]] && echo "✅ Detected window class: $WM_CLASS"
+fi
+
+# --- Read the MIME types the app declares it can open ---
+DETECTED_MIME=""
+if [[ -n "$DESKTOP_SRC" ]]; then
+    DETECTED_MIME=$(grep -m1 '^MimeType=' "$DESKTOP_SRC" | cut -d= -f2- | sed 's/[[:space:]]*$//')
+    [[ -n "$DETECTED_MIME" ]] && echo "✅ Detected MIME types: $DETECTED_MIME"
+fi
+
 while [[ -z "$APP_NAME" ]]; do
     echo "⚠️  No application name was provided or found inside the AppImage."
     read -rp "❓ Enter a name for the app, or leave blank to cancel: " APP_NAME
@@ -165,8 +181,25 @@ if ! ldconfig -p 2>/dev/null | grep -q 'libfuse\.so\.2'; then
     fi
 fi
 
-# --- Ask for MIME types ---
-read -rp "💬 Enter MIME types this app should open (e.g. text/plain;application/pdf;), or leave blank: " MIME_TYPES
+# --- Resolve MIME types (detected defaults + any the user adds) ---
+MIME_TYPES=""
+if [[ -n "$DETECTED_MIME" ]]; then
+    read -rp "❓ Use the MIME types the app declares ($DETECTED_MIME)? [Y/n]: " USE_MIME
+    if [[ ! "$USE_MIME" =~ ^[Nn]$ ]]; then
+        MIME_TYPES="$DETECTED_MIME"
+    fi
+else
+    echo "ℹ️  The app does not declare any MIME types."
+fi
+
+read -rp "💬 Enter any additional MIME types this app should open (e.g. text/plain;application/pdf;), or leave blank: " EXTRA_MIME
+if [[ -n "$EXTRA_MIME" ]]; then
+    # join with a ';' if we already have detected types
+    if [[ -n "$MIME_TYPES" && "${MIME_TYPES: -1}" != ";" ]]; then
+        MIME_TYPES="${MIME_TYPES};"
+    fi
+    MIME_TYPES="${MIME_TYPES}${EXTRA_MIME}"
+fi
 
 # --- Create Desktop Entry ---
 DESKTOP_FILE="$DESKTOP_DIR/${SAFE_NAME}.desktop"
@@ -181,6 +214,11 @@ StartupNotify=true
 Terminal=false
 MimeType=${MIME_TYPES}
 EOF
+
+# Add StartupWMClass only if we detected one (empty value would break matching)
+if [[ -n "$WM_CLASS" ]]; then
+    echo "StartupWMClass=${WM_CLASS}" >> "$DESKTOP_FILE"
+fi
 
 chmod +x "$DESKTOP_FILE"
 update-desktop-database "$DESKTOP_DIR" >/dev/null 2>&1 || true

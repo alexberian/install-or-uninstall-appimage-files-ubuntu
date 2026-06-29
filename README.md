@@ -23,8 +23,21 @@ Examples:
 ./install-appimage.sh ~/Downloads/PrusaSlicer.AppImage PrusaSlicer ~/Downloads/prusa.svg
 ```
 
-During install you'll also be prompted for any MIME types the app should open
-(e.g. `text/plain;application/pdf;`), so it shows up as an "Open With" option.
+### MIME types ("Open With" support)
+The installer reads the `MimeType=` field from the embedded `.desktop` file so
+the app shows up as an "Open With" option for those filetypes. It then:
+- If the app declares MIME types → asks whether to use them as defaults
+  (**defaults to yes**).
+- Always asks if you want to add any *additional* MIME types
+  (e.g. `text/plain;application/pdf;`), which are appended to the defaults.
+
+If the app declares none, you can still add your own at the prompt.
+
+### Window grouping (correct dock/menu icon)
+The installer copies the `StartupWMClass=` value from the embedded `.desktop`
+file into the launcher. This lets the desktop match the running window to the
+launcher, so it reuses the right icon instead of showing a second, generic
+icon for the running app. (Apps that don't declare one are simply left as-is.)
 
 ### Icon detection
 When no custom icon is given, the script looks inside the AppImage in this order:
